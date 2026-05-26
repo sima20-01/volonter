@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Координатор - Волонтёрская система</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        .badge-planning { background: #edf2f7; color: #2d3748; }
+        .badge-completed { background: #bee3f8; color: #2c5282; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">🤝 Волонтёрская система НКО</div>
+        <div class="user-info">
+            <span class="user-name" id="userName"></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+        </div>
+    </div>
+    
+    <div class="sidebar">
+        <a href="#" class="active" data-tab="dashboard">📊 Главная</a>
+        <a href="#" data-tab="volunteers">👥 Волонтёры</a>
+        <a href="#" data-tab="events">📅 Мероприятия</a>
+        <a href="#" data-tab="hours">⏱ Учёт часов</a>
+        <a href="#" data-tab="reports">📈 Отчёты</a>
+    </div>
+    
+    <div class="main-content">
+        <div id="dashboard" class="tab-content active">
+            <h1>Панель координатора</h1>
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card"><div class="stat-number" id="totalVolunteers">0</div><div class="stat-label">Волонтёров</div></div>
+                <div class="stat-card"><div class="stat-number" id="totalEvents">0</div><div class="stat-label">Мероприятий</div></div>
+                <div class="stat-card"><div class="stat-number" id="totalHours">0</div><div class="stat-label">Отработанных часов</div></div>
+                <div class="stat-card"><div class="stat-number" id="activeEvents">0</div><div class="stat-label">Активных мероприятий</div></div>
+            </div>
+        </div>
+        
+        <div id="volunteers" class="tab-content">
+            <div class="card">
+                <div class="card-title">Список волонтёров</div>
+                <div class="table-container">
+                    <table id="volunteersTable">
+                        <thead><tr><th>ФИО</th><th>Телефон</th><th>Email</th><th>Навыки</th><th>Всего часов</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div id="events" class="tab-content">
+            <div class="card">
+                <div class="card-title">Мероприятия</div>
+                <div class="table-container">
+                    <table id="eventsTable">
+                        <thead><tr><th>Название</th><th>Дата</th><th>Место</th><th>Волонтёров</th><th>Статус</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div id="hours" class="tab-content">
+            <div class="card">
+                <div class="card-title">Учёт отработанных часов</div>
+                <div class="form-group" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+                    <div><label>Волонтёр</label><select id="hoursVolunteer"></select></div>
+                    <div><label>Мероприятие</label><select id="hoursEvent"></select></div>
+                    <div><label>Количество часов</label><input type="number" id="hoursAmount" step="0.5" style="width: 100px;"></div>
+                    <div><label>Дата</label><input type="date" id="hoursDate"></div>
+                    <div><button class="btn btn-primary" onclick="addHours()">Добавить часы</button></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">История учёта часов</div>
+                <div class="table-container">
+                    <table id="hoursTable">
+                        <thead><tr><th>Волонтёр</th><th>Мероприятие</th><th>Часы</th><th>Дата</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div id="reports" class="tab-content">
+            <div class="card">
+                <div class="card-title">Экспорт отчётов</div>
+                <div class="form-group" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+                    <div><label>Тип отчёта</label>
+                        <select id="reportType">
+                            <option value="volunteers">Отчёт по волонтёрам</option>
+                            <option value="events">Отчёт по мероприятиям</option>
+                        </select>
+                    </div>
+                    <div><button class="btn btn-primary" onclick="exportReport('pdf')">Экспорт в PDF</button></div>
+                    <div><button class="btn btn-success" onclick="exportReport('excel')">Экспорт в Excel</button></div>
+                </div>
+                <div id="reportPreview" class="table-container" style="margin-top: 20px;">
+                    <table id="exportPreviewTable"><thead><tr></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        
+        function checkAuth() {
+            const user = localStorage.getItem('currentUser');
+            if(!user) { window.location.href = 'login.html'; return false; }
+            currentUser = JSON.parse(user);
+            if(currentUser.role !== 'Координатор') {
+                if(currentUser.role === 'Администратор') window.location.href = 'admin.html';
+                else if(currentUser.role === 'Волонтёр') window.location.href = 'volunteer.html';
+                else window.location.href = 'login.html';
+                return false;
+            }
+            document.getElementById('userName').textContent = currentUser.full_name;
+            return true;
+        }
+        
+        function logout() { localStorage.removeItem('currentUser'); window.location.href = 'index.html'; }
+        
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const tabId = this.getAttribute('data-tab');
+                document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                document.getElementById(tabId).classList.add('active');
+                if(tabId === 'dashboard') loadDashboard();
+                else if(tabId === 'volunteers') loadVolunteers();
+                else if(tabId === 'events') loadEvents();
+                else if(tabId === 'hours') { loadHoursForm(); loadHoursHistory(); }
+                else if(tabId === 'reports') loadReportPreview();
+            });
+        });
+        
+        function loadDashboard() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const volunteers = users.filter(u => u.role === 'Волонтёр');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            const totalHours = hours.reduce((sum, h) => sum + (h.hours_worked || 0), 0);
+            const activeEvents = events.filter(e => e.status === 'planning').length;
+            
+            document.getElementById('totalVolunteers').textContent = volunteers.length;
+            document.getElementById('totalEvents').textContent = events.length;
+            document.getElementById('totalHours').textContent = totalHours;
+            document.getElementById('activeEvents').textContent = activeEvents;
+        }
+        
+        function loadVolunteers() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const volunteers = users.filter(u => u.role === 'Волонтёр');
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            
+            const tbody = document.querySelector('#volunteersTable tbody');
+            tbody.innerHTML = volunteers.map(v => {
+                const volunteerHours = hours.filter(h => h.volunteer_id === v.id);
+                const total = volunteerHours.reduce((sum, h) => sum + (h.hours_worked || 0), 0);
+                return `<tr>
+                    <td>${v.full_name}</td>
+                    <td>${v.phone || '-'}</td>
+                    <td>${v.email}</td>
+                    <td>${v.skills || '-'}</td>
+                    <td>${total}</td>
+                </tr>`;
+            }).join('');
+        }
+        
+        function loadEvents() {
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const tbody = document.querySelector('#eventsTable tbody');
+            tbody.innerHTML = events.map(e => {
+                const participants = assignments.filter(a => a.event_id === e.id && a.status === 'confirmed').length;
+                return `<tr>
+                    <td>${e.name}</td>
+                    <td>${e.date}</td>
+                    <td>${e.location}</td>
+                    <td style="text-align: center">${participants}/${e.required_count}</td>
+                    <td><span class="badge ${e.status === 'planning' ? 'badge-planning' : 'badge-completed'}">${e.status === 'planning' ? 'Планируется' : 'Завершено'}</span></td>
+                </tr>`;
+            }).join('');
+        }
+        
+        function loadHoursForm() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const volunteers = users.filter(u => u.role === 'Волонтёр');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const confirmedAssignments = assignments.filter(a => a.status === 'confirmed');
+            
+            const volunteerSelect = document.getElementById('hoursVolunteer');
+            volunteerSelect.innerHTML = '<option value="">Выберите волонтёра</option>' + 
+                volunteers.map(v => `<option value="${v.id}">${v.full_name}</option>`).join('');
+            
+            volunteerSelect.onchange = function() {
+                const volunteerId = parseInt(this.value);
+                const volunteerAssignments = confirmedAssignments.filter(a => a.volunteer_id === volunteerId);
+                const eventSelect = document.getElementById('hoursEvent');
+                eventSelect.innerHTML = '<option value="">Выберите мероприятие</option>' + 
+                    volunteerAssignments.map(a => {
+                        const event = events.find(e => e.id === a.event_id);
+                        return event ? `<option value="${event.id}">${event.name} (${event.date})</option>` : '';
+                    }).join('');
+            };
+            
+            document.getElementById('hoursDate').value = new Date().toISOString().split('T')[0];
+        }
+        
+        function addHours() {
+            const volunteerId = parseInt(document.getElementById('hoursVolunteer').value);
+            const eventId = parseInt(document.getElementById('hoursEvent').value);
+            const hoursWorked = parseFloat(document.getElementById('hoursAmount').value);
+            const workDate = document.getElementById('hoursDate').value;
+            
+            if(!volunteerId || !eventId || !hoursWorked || !workDate) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            const newHours = {
+                id: hours.length + 1,
+                volunteer_id: volunteerId,
+                event_id: eventId,
+                hours_worked: hoursWorked,
+                date: workDate
+            };
+            
+            hours.push(newHours);
+            localStorage.setItem('hours', JSON.stringify(hours));
+            
+            // Обновляем total_hours у волонтёра
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const volunteerHours = hours.filter(h => h.volunteer_id === volunteerId);
+            const total = volunteerHours.reduce((sum, h) => sum + (h.hours_worked || 0), 0);
+            const userIndex = users.findIndex(u => u.id === volunteerId);
+            if(userIndex !== -1) users[userIndex].total_hours = total;
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            document.getElementById('hoursAmount').value = '';
+            loadHoursHistory();
+            loadDashboard();
+            loadVolunteers();
+            alert('Часы добавлены');
+        }
+        
+        function loadHoursHistory() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            
+            const tbody = document.querySelector('#hoursTable tbody');
+            tbody.innerHTML = hours.map(h => {
+                const volunteer = users.find(u => u.id === h.volunteer_id);
+                const event = events.find(e => e.id === h.event_id);
+                return `<tr>
+                    <td>${volunteer ? volunteer.full_name : '-'}</td>
+                    <td>${event ? event.name : '-'}</td>
+                    <td>${h.hours_worked}</td>
+                    <td>${h.date}</td>
+                </tr>`;
+            }).join('');
+        }
+        
+        function loadReportPreview() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const volunteers = users.filter(u => u.role === 'Волонтёр');
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            
+            const tbody = document.querySelector('#exportPreviewTable tbody');
+            const thead = document.querySelector('#exportPreviewTable thead');
+            thead.innerHTML = '<tr><th>Волонтёр</th><th>Email</th><th>Телефон</th><th>Всего часов</th></tr>';
+            tbody.innerHTML = volunteers.map(v => {
+                const volunteerHours = hours.filter(h => h.volunteer_id === v.id);
+                const total = volunteerHours.reduce((sum, h) => sum + (h.hours_worked || 0), 0);
+                return `<tr><td>${v.full_name}</td><td>${v.email}</td><td>${v.phone || '-'}</td><td>${total}</td></tr>`;
+            }).join('');
+        }
+        
+        function exportReport(format) {
+            const reportType = document.getElementById('reportType').value;
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const volunteers = users.filter(u => u.role === 'Волонтёр');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            
+            let content = '';
+            if(reportType === 'volunteers') {
+                content = 'Отчёт по волонтёрам\n\n';
+                content += 'ФИО\tEmail\tТелефон\tВсего часов\n';
+                volunteers.forEach(v => {
+                    const volunteerHours = hours.filter(h => h.volunteer_id === v.id);
+                    const total = volunteerHours.reduce((sum, h) => sum + (h.hours_worked || 0), 0);
+                    content += `${v.full_name}\t${v.email}\t${v.phone || '-'}\t${total}\n`;
+                });
+            } else {
+                content = 'Отчёт по мероприятиям\n\n';
+                content += 'Название\tДата\tМесто\tУчастников\tСтатус\n';
+                events.forEach(e => {
+                    const participants = assignments.filter(a => a.event_id === e.id && a.status === 'confirmed').length;
+                    content += `${e.name}\t${e.date}\t${e.location}\t${participants}\t${e.status === 'planning' ? 'Планируется' : 'Завершено'}\n`;
+                });
+            }
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `report_${reportType}_${new Date().toISOString().split('T')[0]}.${format === 'pdf' ? 'txt' : 'xls'}`;
+            a.click();
+            URL.revokeObjectURL(url);
+            alert(`Отчёт экспортирован в ${format.toUpperCase()} формат`);
+        }
+        
+        if(checkAuth()) loadDashboard();
+    </script>
+</body>
+</html>

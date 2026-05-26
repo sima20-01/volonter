@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход - Волонтёрская система</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 400px;
+            padding: 40px;
+        }
+
+        .logo {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .register-link {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .register-link a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #742a2a;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .test-credentials {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .test-credentials p {
+            margin: 5px 0;
+        }
+        
+        .test-btn {
+            background: #48bb78;
+            margin-top: 10px;
+        }
+        
+        .test-btn:hover {
+            background: #38a169;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="logo">🤝 Волонтёрская система</div>
+        <h2>Вход в систему</h2>
+        
+        <div id="errorMessage" class="error-message" style="display: none;"></div>
+        <div id="successMessage" class="error-message" style="display: none; background: #c6f6d5; color: #22543d;"></div>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Логин</label>
+                <input type="text" id="login" required placeholder="admin / coordinator / volunteer">
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" id="password" required placeholder="пароль">
+            </div>
+            <button type="submit">Войти</button>
+        </form>
+        
+        <button onclick="autoFillAndLogin('admin', 'admin')" class="test-btn" style="margin-top: 10px;">🔑 Войти как Администратор</button>
+        <button onclick="autoFillAndLogin('coordinator', 'coord123')" class="test-btn" style="margin-top: 5px;">📋 Войти как Координатор</button>
+        <button onclick="autoFillAndLogin('volunteer', 'vol123')" class="test-btn" style="margin-top: 5px;">⭐ Войти как Волонтёр</button>
+        
+        <div class="register-link">
+            Нет аккаунта? <a href="register.html">Зарегистрироваться как волонтёр</a>
+        </div>
+        
+        <div class="test-credentials">
+            <p><strong>📢 Тестовые учётные записи:</strong></p>
+            <p>👑 <strong>Администратор:</strong> login: admin | password: admin</p>
+            <p>📋 <strong>Координатор:</strong> login: coordinator | password: coord123</p>
+            <p>⭐ <strong>Волонтёр:</strong> login: volunteer | password: vol123</p>
+            <p style="margin-top: 10px; color: #e53e3e;">⚠️ Нажмите на кнопки выше для быстрого входа!</p>
+        </div>
+    </div>
+
+    <script>
+        // Функция для полной очистки и пересоздания данных
+        function initTestData() {
+            console.log("Инициализация тестовых данных...");
+            
+            // Полностью очищаем localStorage для исключения конфликтов
+            // localStorage.clear(); // Раскомментируйте если нужно полную очистку
+            
+            // Создаём пользователей
+            const users = [
+                {
+                    id: 1,
+                    login: 'admin',
+                    password: 'admin',
+                    full_name: 'Администратор системы',
+                    role: 'Администратор',
+                    phone: '+7 (999) 123-45-67',
+                    email: 'admin@nko.ru'
+                },
+                {
+                    id: 2,
+                    login: 'coordinator',
+                    password: 'coord123',
+                    full_name: 'Координатор НКО',
+                    role: 'Координатор',
+                    phone: '+7 (999) 234-56-78',
+                    email: 'coordinator@nko.ru'
+                },
+                {
+                    id: 3,
+                    login: 'volunteer',
+                    password: 'vol123',
+                    full_name: 'Иван Волонтёров',
+                    role: 'Волонтёр',
+                    phone: '+7 (999) 345-67-89',
+                    email: 'volunteer@mail.ru',
+                    skills: 'Python, JavaScript, HTML/CSS, работа с людьми',
+                    preferences: 'IT-мероприятия, образовательные проекты, экология',
+                    experience: '3 года волонтёрства в различных проектах',
+                    total_hours: 0
+                }
+            ];
+            
+            // Сохраняем пользователей
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            // Создаём мероприятия
+            const events = [
+                {
+                    id: 1,
+                    name: 'Эко-акция "Чистый парк"',
+                    date: '2026-06-15',
+                    time: '10:00',
+                    location: 'Центральный парк',
+                    description: 'Уборка территории парка и посадка деревьев',
+                    required_count: 20,
+                    required_skills: 'физическая выносливость, любовь к природе',
+                    status: 'planning'
+                },
+                {
+                    id: 2,
+                    name: 'Благотворительный концерт для детей',
+                    date: '2026-07-20',
+                    time: '18:00',
+                    location: 'Городской ДК',
+                    description: 'Помощь в организации концерта для детей из детских домов',
+                    required_count: 15,
+                    required_skills: 'коммуникабельность, ответственность',
+                    status: 'planning'
+                },
+                {
+                    id: 3,
+                    name: 'IT-марафон для школьников',
+                    date: '2026-08-10',
+                    time: '09:00',
+                    location: 'Технопарк',
+                    description: 'Обучение школьников основам программирования',
+                    required_count: 10,
+                    required_skills: 'знание Python/JavaScript, умение объяснять',
+                    status: 'planning'
+                }
+            ];
+            
+            localStorage.setItem('events', JSON.stringify(events));
+            
+            // Создаём назначения (заявки)
+            const assignments = [];
+            localStorage.setItem('assignments', JSON.stringify(assignments));
+            
+            // Создаём часы
+            const hours = [];
+            localStorage.setItem('hours', JSON.stringify(hours));
+            
+            console.log("Тестовые данные успешно созданы!");
+            console.log("Пользователи:", users);
+            
+            return users;
+        }
+        
+        // Функция автоматического входа
+        function autoFillAndLogin(login, password) {
+            document.getElementById('login').value = login;
+            document.getElementById('password').value = password;
+            performLogin(login, password);
+        }
+        
+        // Функция выполнения входа
+        function performLogin(login, password) {
+            // Проверяем и инициализируем данные если нужно
+            let users = localStorage.getItem('users');
+            if(!users) {
+                console.log("Данные не найдены, создаём...");
+                users = initTestData();
+            } else {
+                users = JSON.parse(users);
+                console.log("Загружены существующие данные:", users);
+            }
+            
+            // Ищем пользователя
+            const user = users.find(u => u.login === login && u.password === password);
+            
+            console.log("Поиск пользователя:", login, password);
+            console.log("Найден:", user);
+            
+            if(user) {
+                // Сохраняем текущего пользователя
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                
+                // Показываем сообщение об успехе
+                const successDiv = document.getElementById('successMessage');
+                successDiv.textContent = 'Вход выполнен! Перенаправление...';
+                successDiv.style.display = 'block';
+                
+                // Перенаправляем через секунду
+                setTimeout(() => {
+                    if(user.role === 'Администратор') {
+                        window.location.href = 'admin.html';
+                    } else if(user.role === 'Координатор') {
+                        window.location.href = 'coordinator.html';
+                    } else {
+                        window.location.href = 'volunteer.html';
+                    }
+                }, 1000);
+            } else {
+                // Показываем ошибку
+                const errorDiv = document.getElementById('errorMessage');
+                errorDiv.textContent = 'Неверный логин или пароль! Попробуйте: admin/admin, coordinator/coord123, volunteer/vol123';
+                errorDiv.style.display = 'block';
+                
+                // Скрываем ошибку через 3 секунды
+                setTimeout(() => {
+                    errorDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+        
+        // Обработчик формы
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const login = document.getElementById('login').value;
+            const password = document.getElementById('password').value;
+            performLogin(login, password);
+        });
+        
+        // Инициализация данных при загрузке страницы
+        // Проверяем, есть ли данные, если нет - создаём
+        if(!localStorage.getItem('users')) {
+            initTestData();
+        } else {
+            // Проверяем, что тестовые пользователи существуют
+            const users = JSON.parse(localStorage.getItem('users'));
+            const hasAdmin = users.some(u => u.login === 'admin');
+            const hasCoord = users.some(u => u.login === 'coordinator');
+            const hasVol = users.some(u => u.login === 'volunteer');
+            
+            if(!hasAdmin || !hasCoord || !hasVol) {
+                console.log("Не хватает тестовых пользователей, пересоздаём...");
+                initTestData();
+            }
+        }
+        
+        // Проверка, если пользователь уже авторизован
+        const currentUser = localStorage.getItem('currentUser');
+        if(currentUser) {
+            const user = JSON.parse(currentUser);
+            // Перенаправляем на соответствующую страницу
+            if(user.role === 'Администратор') window.location.href = 'admin.html';
+            else if(user.role === 'Координатор') window.location.href = 'coordinator.html';
+            else if(user.role === 'Волонтёр') window.location.href = 'volunteer.html';
+        }
+    </script>
+</body>
+</html>

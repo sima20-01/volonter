@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Волонтёр - Волонтёрская система</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        .badge-pending { background: #fefcbf; color: #975a16; }
+        .badge-confirmed { background: #c6f6d5; color: #22543d; }
+        .badge-completed { background: #bee3f8; color: #2c5282; }
+        .btn-apply { background: #48bb78; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .btn-apply:hover { background: #38a169; }
+        .btn-applied { background: #a0aec0; cursor: not-allowed; }
+        .profile-info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">🤝 Волонтёрская система НКО</div>
+        <div class="user-info">
+            <span class="user-name" id="userName"></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+        </div>
+    </div>
+    
+    <div class="sidebar">
+        <a href="#" class="active" data-tab="dashboard">📊 Мой профиль</a>
+        <a href="#" data-tab="events">📅 Доступные мероприятия</a>
+        <a href="#" data-tab="schedule">📋 Моё расписание</a>
+        <a href="#" data-tab="history">📜 История участия</a>
+        <a href="#" data-tab="profile">✏️ Редактировать профиль</a>
+    </div>
+    
+    <div class="main-content">
+        <div id="dashboard" class="tab-content active">
+            <h1>Личный кабинет волонтёра</h1>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-number" id="totalEvents">0</div><div class="stat-label">Мероприятий</div></div>
+                <div class="stat-card"><div class="stat-number" id="totalHours">0</div><div class="stat-label">Накоплено часов</div></div>
+                <div class="stat-card"><div class="stat-number" id="upcomingEvents">0</div><div class="stat-label">Предстоящих</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">Моя информация</div>
+                <div id="profileInfo" class="profile-info"></div>
+            </div>
+        </div>
+        
+        <div id="events" class="tab-content">
+            <div class="card">
+                <div class="card-title">Доступные мероприятия</div>
+                <div class="table-container">
+                    <table id="availableEventsTable">
+                        <thead><tr><th>Название</th><th>Дата</th><th>Время</th><th>Место</th><th>Требуемые навыки</th><th>Действие</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div id="schedule" class="tab-content">
+            <div class="card">
+                <div class="card-title">Моё расписание</div>
+                <div class="table-container">
+                    <table id="scheduleTable">
+                        <thead><tr><th>Мероприятие</th><th>Дата</th><th>Время</th><th>Место</th><th>Статус</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div id="history" class="tab-content">
+            <div class="card">
+                <div class="card-title">История участия</div>
+                <div class="table-container">
+                    <table id="historyTable">
+                        <thead><tr><th>Мероприятие</th><th>Дата</th><th>Отработанные часы</th><th>Статус</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div id="profile" class="tab-content">
+            <div class="card">
+                <div class="card-title">Редактирование профиля</div>
+                <form id="profileForm">
+                    <div class="form-group"><label>ФИО</label><input type="text" id="editFullName" required></div>
+                    <div class="form-group"><label>Телефон</label><input type="text" id="editPhone"></div>
+                    <div class="form-group"><label>Email</label><input type="email" id="editEmail" required></div>
+                    <div class="form-group"><label>Навыки</label><textarea id="editSkills"></textarea></div>
+                    <div class="form-group"><label>Предпочтения</label><textarea id="editPreferences"></textarea></div>
+                    <div class="form-group"><label>Опыт</label><textarea id="editExperience"></textarea></div>
+                    <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        
+        function checkAuth() {
+            const user = localStorage.getItem('currentUser');
+            if(!user) { window.location.href = 'login.html'; return false; }
+            currentUser = JSON.parse(user);
+            if(currentUser.role !== 'Волонтёр') {
+                if(currentUser.role === 'Администратор') window.location.href = 'admin.html';
+                else if(currentUser.role === 'Координатор') window.location.href = 'coordinator.html';
+                else window.location.href = 'login.html';
+                return false;
+            }
+            document.getElementById('userName').textContent = currentUser.full_name;
+            return true;
+        }
+        
+        function logout() { localStorage.removeItem('currentUser'); window.location.href = 'index.html'; }
+        
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const tabId = this.getAttribute('data-tab');
+                document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                document.getElementById(tabId).classList.add('active');
+                if(tabId === 'dashboard') loadDashboard();
+                else if(tabId === 'events') loadAvailableEvents();
+                else if(tabId === 'schedule') loadSchedule();
+                else if(tabId === 'history') loadHistory();
+                else if(tabId === 'profile') loadProfileForm();
+            });
+        });
+        
+        function loadDashboard() {
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            
+            const myAssignments = assignments.filter(a => a.volunteer_id === currentUser.id);
+            const myHours = hours.filter(h => h.volunteer_id === currentUser.id);
+            const totalHours = myHours.reduce((sum, h) => sum + (h.hours_worked || 0), 0);
+            const upcoming = myAssignments.filter(a => {
+                const event = events.find(e => e.id === a.event_id);
+                return event && event.date >= new Date().toISOString().split('T')[0] && a.status !== 'rejected';
+            }).length;
+            
+            document.getElementById('totalEvents').textContent = myAssignments.filter(a => a.status !== 'rejected').length;
+            document.getElementById('totalHours').textContent = totalHours;
+            document.getElementById('upcomingEvents').textContent = upcoming;
+            
+            document.getElementById('profileInfo').innerHTML = `
+                <div><strong>ФИО:</strong> ${currentUser.full_name}</div>
+                <div><strong>Телефон:</strong> ${currentUser.phone || '-'}</div>
+                <div><strong>Email:</strong> ${currentUser.email}</div>
+                <div><strong>Навыки:</strong> ${currentUser.skills || '-'}</div>
+                <div><strong>Предпочтения:</strong> ${currentUser.preferences || '-'}</div>
+                <div><strong>Опыт:</strong> ${currentUser.experience || '-'}</div>
+                <div><strong>Всего часов:</strong> ${totalHours}</div>
+            `;
+        }
+        
+        function loadAvailableEvents() {
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const myEventIds = assignments.filter(a => a.volunteer_id === currentUser.id).map(a => a.event_id);
+            const availableEvents = events.filter(e => e.status === 'planning' && e.date >= new Date().toISOString().split('T')[0] && !myEventIds.includes(e.id));
+            
+            const tbody = document.querySelector('#availableEventsTable tbody');
+            tbody.innerHTML = availableEvents.map(e => `
+                <tr>
+                    <td>${e.name}</td>
+                    <td>${e.date}</td>
+                    <td>${e.time}</td>
+                    <td>${e.location}</td>
+                    <td>${e.required_skills || '-'}</td>
+                    <td><button class="btn-apply" onclick="applyForEvent(${e.id})">Подать заявку</button></td>
+                </tr>
+            `).join('');
+        }
+        
+        function applyForEvent(eventId) {
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const newAssignment = {
+                id: assignments.length + 1,
+                volunteer_id: currentUser.id,
+                event_id: eventId,
+                status: 'pending',
+                date: new Date().toISOString().split('T')[0]
+            };
+            assignments.push(newAssignment);
+            localStorage.setItem('assignments', JSON.stringify(assignments));
+            alert('Заявка подана! Ожидайте подтверждения администратора.');
+            loadAvailableEvents();
+            loadSchedule();
+        }
+        
+        function loadSchedule() {
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const myAssignments = assignments.filter(a => a.volunteer_id === currentUser.id && (a.status === 'pending' || a.status === 'confirmed'));
+            const today = new Date().toISOString().split('T')[0];
+            const upcoming = myAssignments.filter(a => {
+                const event = events.find(e => e.id === a.event_id);
+                return event && event.date >= today;
+            }).sort((a,b) => {
+                const eventA = events.find(e => e.id === a.event_id);
+                const eventB = events.find(e => e.id === b.event_id);
+                return eventA.date.localeCompare(eventB.date);
+            });
+            
+            const tbody = document.querySelector('#scheduleTable tbody');
+            tbody.innerHTML = upcoming.map(a => {
+                const event = events.find(e => e.id === a.event_id);
+                return event ? `
+                    <tr>
+                        <td>${event.name}</td>
+                        <td>${event.date}</td>
+                        <td>${event.time}</td>
+                        <td>${event.location}</td>
+                        <td><span class="badge badge-${a.status}">${a.status === 'pending' ? 'На рассмотрении' : 'Подтверждено'}</span></td>
+                    </tr>
+                ` : '';
+            }).join('');
+        }
+        
+        function loadHistory() {
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            const myAssignments = assignments.filter(a => a.volunteer_id === currentUser.id);
+            
+            const tbody = document.querySelector('#historyTable tbody');
+            tbody.innerHTML = myAssignments.map(a => {
+                const event = events.find(e => e.id === a.event_id);
+                const myHours = hours.filter(h => h.volunteer_id === currentUser.id && h.event_id === a.event_id);
+                const totalHours = myHours.reduce((sum, h) => sum + (h.hours_worked || 0), 0);
+                return event ? `
+                    <tr>
+                        <td>${event.name}</td>
+                        <td>${event.date}</td>
+                        <td>${totalHours || '-'}</td>
+                        <td><span class="badge badge-${a.status}">${getStatusText(a.status)}</span></td>
+                    </tr>
+                ` : '';
+            }).join('');
+        }
+        
+        function loadProfileForm() {
+            document.getElementById('editFullName').value = currentUser.full_name;
+            document.getElementById('editPhone').value = currentUser.phone || '';
+            document.getElementById('editEmail').value = currentUser.email;
+            document.getElementById('editSkills').value = currentUser.skills || '';
+            document.getElementById('editPreferences').value = currentUser.preferences || '';
+            document.getElementById('editExperience').value = currentUser.experience || '';
+        }
+        
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            
+            if(userIndex !== -1) {
+                users[userIndex].full_name = document.getElementById('editFullName').value;
+                users[userIndex].phone = document.getElementById('editPhone').value;
+                users[userIndex].email = document.getElementById('editEmail').value;
+                users[userIndex].skills = document.getElementById('editSkills').value;
+                users[userIndex].preferences = document.getElementById('editPreferences').value;
+                users[userIndex].experience = document.getElementById('editExperience').value;
+                
+                localStorage.setItem('users', JSON.stringify(users));
+                localStorage.setItem('currentUser', JSON.stringify(users[userIndex]));
+                currentUser = users[userIndex];
+                
+                alert('Профиль обновлён');
+                loadDashboard();
+                document.querySelector('.sidebar a[data-tab="dashboard"]').click();
+            }
+        });
+        
+        function getStatusText(status) {
+            const statusMap = {
+                'pending': 'На рассмотрении',
+                'confirmed': 'Подтверждено',
+                'completed': 'Завершено',
+                'rejected': 'Отклонено'
+            };
+            return statusMap[status] || status;
+        }
+        
+        if(checkAuth()) loadDashboard();
+    </script>
+</body>
+</html>

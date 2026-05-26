@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Администратор - Волонтёрская система</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Дополнительные стили для админ-панели */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .tab-btn {
+            padding: 10px 20px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .badge-planning { background: #edf2f7; color: #2d3748; }
+        .badge-pending { background: #fefcbf; color: #975a16; }
+        .badge-confirmed { background: #c6f6d5; color: #22543d; }
+        .badge-completed { background: #bee3f8; color: #2c5282; }
+        
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">🤝 Волонтёрская система НКО</div>
+        <div class="user-info">
+            <span class="user-name" id="userName"></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+        </div>
+    </div>
+    
+    <div class="sidebar">
+        <a href="#" class="active" data-tab="dashboard">📊 Главная</a>
+        <a href="#" data-tab="users">👥 Пользователи</a>
+        <a href="#" data-tab="events">📅 Мероприятия</a>
+        <a href="#" data-tab="assignments">📋 Назначения</a>
+        <a href="#" data-tab="reports">📈 Отчёты</a>
+    </div>
+    
+    <div class="main-content">
+        <!-- Вкладка Дашборд -->
+        <div id="dashboard" class="tab-content active">
+            <h1>Панель администратора</h1>
+            
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalVolunteers">0</div>
+                    <div class="stat-label">Волонтёров</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalEvents">0</div>
+                    <div class="stat-label">Мероприятий</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalAssignments">0</div>
+                    <div class="stat-label">Назначений</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalHours">0</div>
+                    <div class="stat-label">Отработанных часов</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">Последние мероприятия</div>
+                <div class="table-container">
+                    <table id="recentEventsTable">
+                        <thead>
+                            <tr><th>Название</th><th>Дата</th><th>Место</th><th>Статус</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Вкладка Пользователи -->
+        <div id="users" class="tab-content">
+            <div class="card">
+                <div class="card-title">
+                    Управление пользователями
+                    <button class="btn btn-primary btn-sm" style="float: right;" onclick="showAddUserModal()">+ Добавить пользователя</button>
+                </div>
+                <div class="table-container">
+                    <table id="usersTable">
+                        <thead>
+                            <tr><th>ID</th><th>ФИО</th><th>Email</th><th>Телефон</th><th>Роль</th><th>Действия</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Вкладка Мероприятия -->
+        <div id="events" class="tab-content">
+            <div class="card">
+                <div class="card-title">
+                    Управление мероприятиями
+                    <button class="btn btn-primary btn-sm" style="float: right;" onclick="showAddEventModal()">+ Добавить мероприятие</button>
+                </div>
+                <div class="table-container">
+                    <table id="eventsTable">
+                        <thead>
+                            <tr><th>Название</th><th>Дата</th><th>Время</th><th>Место</th><th>Требуется</th><th>Статус</th><th>Действия</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Вкладка Назначения -->
+        <div id="assignments" class="tab-content">
+            <div class="card">
+                <div class="card-title">
+                    Управление назначениями
+                    <button class="btn btn-primary btn-sm" style="float: right;" onclick="showAddAssignmentModal()">+ Назначить волонтёра</button>
+                </div>
+                <div class="table-container">
+                    <table id="assignmentsTable">
+                        <thead>
+                            <tr><th>Волонтёр</th><th>Мероприятие</th><th>Дата назначения</th><th>Статус</th><th>Действия</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Вкладка Отчёты -->
+        <div id="reports" class="tab-content">
+            <div class="card">
+                <div class="card-title">Отчёт по волонтёрам</div>
+                <div class="form-group" style="display: flex; gap: 10px; align-items: flex-end;">
+                    <div><label>Дата с</label><input type="date" id="reportStartDate"></div>
+                    <div><label>Дата по</label><input type="date" id="reportEndDate"></div>
+                    <div><button class="btn btn-primary" onclick="generateReport()">Сформировать отчёт</button></div>
+                </div>
+                <div class="table-container">
+                    <table id="reportTable">
+                        <thead>
+                            <tr><th>Волонтёр</th><th>Телефон</th><th>Email</th><th>Навыки</th><th>Мероприятий</th><th>Часов</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно добавления пользователя -->
+    <div id="addUserModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Добавить пользователя</h3>
+                <span class="close" onclick="closeModal('addUserModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group"><label>ФИО</label><input type="text" id="newUserName" required></div>
+                <div class="form-group"><label>Email</label><input type="email" id="newUserEmail" required></div>
+                <div class="form-group"><label>Телефон</label><input type="text" id="newUserPhone"></div>
+                <div class="form-group"><label>Логин</label><input type="text" id="newUserLogin" required></div>
+                <div class="form-group"><label>Пароль</label><input type="password" id="newUserPassword" required></div>
+                <div class="form-group"><label>Роль</label>
+                    <select id="newUserRole">
+                        <option value="Волонтёр">Волонтёр</option>
+                        <option value="Координатор">Координатор</option>
+                    </select>
+                </div>
+                <div id="volunteerFields" style="display: none;">
+                    <div class="form-group"><label>Навыки</label><textarea id="newUserSkills"></textarea></div>
+                    <div class="form-group"><label>Предпочтения</label><textarea id="newUserPreferences"></textarea></div>
+                    <div class="form-group"><label>Опыт</label><textarea id="newUserExperience"></textarea></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal('addUserModal')">Отмена</button>
+                <button class="btn btn-primary" onclick="addUser()">Добавить</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно добавления мероприятия -->
+    <div id="addEventModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Добавить мероприятие</h3>
+                <span class="close" onclick="closeModal('addEventModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group"><label>Название</label><input type="text" id="newEventName" required></div>
+                <div class="form-group"><label>Дата</label><input type="date" id="newEventDate" required></div>
+                <div class="form-group"><label>Время</label><input type="time" id="newEventTime" required></div>
+                <div class="form-group"><label>Место</label><input type="text" id="newEventLocation" required></div>
+                <div class="form-group"><label>Описание</label><textarea id="newEventDescription"></textarea></div>
+                <div class="form-group"><label>Требуемое количество волонтёров</label><input type="number" id="newEventRequiredCount" required></div>
+                <div class="form-group"><label>Необходимые навыки</label><input type="text" id="newEventRequiredSkills"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal('addEventModal')">Отмена</button>
+                <button class="btn btn-primary" onclick="addEvent()">Добавить</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно назначения волонтёра -->
+    <div id="addAssignmentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Назначить волонтёра на мероприятие</h3>
+                <span class="close" onclick="closeModal('addAssignmentModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group"><label>Волонтёр</label>
+                    <select id="assignmentVolunteer"></select>
+                </div>
+                <div class="form-group"><label>Мероприятие</label>
+                    <select id="assignmentEvent"></select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal('addAssignmentModal')">Отмена</button>
+                <button class="btn btn-primary" onclick="addAssignment()">Назначить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        
+        // Проверка авторизации
+        function checkAuth() {
+            const user = localStorage.getItem('currentUser');
+            if(!user) {
+                window.location.href = 'login.html';
+                return false;
+            }
+            currentUser = JSON.parse(user);
+            if(currentUser.role !== 'Администратор') {
+                if(currentUser.role === 'Координатор') window.location.href = 'coordinator.html';
+                else if(currentUser.role === 'Волонтёр') window.location.href = 'volunteer.html';
+                else window.location.href = 'login.html';
+                return false;
+            }
+            document.getElementById('userName').textContent = currentUser.full_name;
+            return true;
+        }
+        
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        }
+        
+        // Табы
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const tabId = this.getAttribute('data-tab');
+                document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                document.getElementById(tabId).classList.add('active');
+                
+                if(tabId === 'dashboard') loadDashboard();
+                else if(tabId === 'users') loadUsers();
+                else if(tabId === 'events') loadEvents();
+                else if(tabId === 'assignments') loadAssignments();
+                else if(tabId === 'reports') generateReport();
+            });
+        });
+        
+        function loadDashboard() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const volunteers = users.filter(u => u.role === 'Волонтёр');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            const totalHours = hours.reduce((sum, h) => sum + (h.hours_worked || 0), 0);
+            
+            document.getElementById('totalVolunteers').textContent = volunteers.length;
+            document.getElementById('totalEvents').textContent = events.length;
+            document.getElementById('totalAssignments').textContent = assignments.length;
+            document.getElementById('totalHours').textContent = totalHours;
+            
+            const tbody = document.querySelector('#recentEventsTable tbody');
+            tbody.innerHTML = events.slice(0, 5).map(e => `
+                <tr>
+                    <td>${e.name}</td>
+                    <td>${e.date}</td>
+                    <td>${e.location}</td>
+                    <td><span class="badge badge-${e.status}">${getStatusText(e.status)}</span></td>
+                </tr>
+            `).join('');
+        }
+        
+        function loadUsers() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const tbody = document.querySelector('#usersTable tbody');
+            tbody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${u.full_name}</td>
+                    <td>${u.email}</td>
+                    <td>${u.phone || '-'}</td>
+                    <td>${u.role}</td>
+                    <td class="action-buttons">
+                        ${u.role !== 'Администратор' ? `<button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">Удалить</button>` : '-'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function deleteUser(userId) {
+            if(confirm('Удалить пользователя?')) {
+                let users = JSON.parse(localStorage.getItem('users') || '[]');
+                users = users.filter(u => u.id !== userId);
+                localStorage.setItem('users', JSON.stringify(users));
+                loadUsers();
+                loadDashboard();
+            }
+        }
+        
+        function loadEvents() {
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const tbody = document.querySelector('#eventsTable tbody');
+            tbody.innerHTML = events.map(e => `
+                <tr>
+                    <td>${e.name}</td>
+                    <td>${e.date}</td>
+                    <td>${e.time}</td>
+                    <td>${e.location}</td>
+                    <td>${e.required_count}</td>
+                    <td><span class="badge badge-${e.status}">${getStatusText(e.status)}</span></td>
+                    <td class="action-buttons">
+                        <button class="btn btn-danger btn-sm" onclick="deleteEvent(${e.id})">Удалить</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function deleteEvent(eventId) {
+            if(confirm('Удалить мероприятие?')) {
+                let events = JSON.parse(localStorage.getItem('events') || '[]');
+                events = events.filter(e => e.id !== eventId);
+                localStorage.setItem('events', JSON.stringify(events));
+                loadEvents();
+                loadDashboard();
+            }
+        }
+        
+        function loadAssignments() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            
+            const tbody = document.querySelector('#assignmentsTable tbody');
+            tbody.innerHTML = assignments.map(a => {
+                const volunteer = users.find(u => u.id === a.volunteer_id);
+                const event = events.find(e => e.id === a.event_id);
+                return `
+                    <tr>
+                        <td>${volunteer ? volunteer.full_name : '-'}</td>
+                        <td>${event ? event.name : '-'}</td>
+                        <td>${a.date || '-'}</td>
+                        <td><span class="badge badge-${a.status}">${getStatusText(a.status)}</span></td>
+                        <td class="action-buttons">
+                            <select onchange="updateAssignmentStatus(${a.id}, this.value)" class="btn-sm">
+                                <option value="pending" ${a.status === 'pending' ? 'selected' : ''}>На рассмотрении</option>
+                                <option value="confirmed" ${a.status === 'confirmed' ? 'selected' : ''}>Подтверждено</option>
+                                <option value="completed" ${a.status === 'completed' ? 'selected' : ''}>Завершено</option>
+                                <option value="rejected" ${a.status === 'rejected' ? 'selected' : ''}>Отклонено</option>
+                            </select>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function updateAssignmentStatus(assignmentId, status) {
+            let assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const index = assignments.findIndex(a => a.id === assignmentId);
+            if(index !== -1) {
+                assignments[index].status = status;
+                localStorage.setItem('assignments', JSON.stringify(assignments));
+                loadAssignments();
+            }
+        }
+        
+        function generateReport() {
+            const startDate = document.getElementById('reportStartDate').value || '2024-01-01';
+            const endDate = document.getElementById('reportEndDate').value || '2025-12-31';
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const volunteers = users.filter(u => u.role === 'Волонтёр');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const hours = JSON.parse(localStorage.getItem('hours') || '[]');
+            
+            const report = volunteers.map(v => {
+                const volunteerAssignments = assignments.filter(a => a.volunteer_id === v.id && a.status === 'confirmed');
+                const volunteerHours = hours.filter(h => h.volunteer_id === v.id && h.date >= startDate && h.date <= endDate);
+                const totalHours = volunteerHours.reduce((sum, h) => sum + (h.hours_worked || 0), 0);
+                return {
+                    name: v.full_name,
+                    phone: v.phone || '-',
+                    email: v.email,
+                    skills: v.skills || '-',
+                    events_count: volunteerAssignments.length,
+                    hours: totalHours
+                };
+            }).sort((a, b) => b.hours - a.hours);
+            
+            const tbody = document.querySelector('#reportTable tbody');
+            tbody.innerHTML = report.map(r => `
+                <tr>
+                    <td>${r.name}</td>
+                    <td>${r.phone}</td>
+                    <td>${r.email}</td>
+                    <td>${r.skills}</td>
+                    <td>${r.events_count}</td>
+                    <td>${r.hours}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function showAddUserModal() {
+            document.getElementById('addUserModal').style.display = 'flex';
+            document.getElementById('newUserRole').addEventListener('change', function() {
+                document.getElementById('volunteerFields').style.display = this.value === 'Волонтёр' ? 'block' : 'none';
+            });
+        }
+        
+        function addUser() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const newUser = {
+                id: users.length + 1,
+                full_name: document.getElementById('newUserName').value,
+                email: document.getElementById('newUserEmail').value,
+                phone: document.getElementById('newUserPhone').value,
+                login: document.getElementById('newUserLogin').value,
+                password: document.getElementById('newUserPassword').value,
+                role: document.getElementById('newUserRole').value
+            };
+            
+            if(newUser.role === 'Волонтёр') {
+                newUser.skills = document.getElementById('newUserSkills').value;
+                newUser.preferences = document.getElementById('newUserPreferences').value;
+                newUser.experience = document.getElementById('newUserExperience').value;
+                newUser.total_hours = 0;
+            }
+            
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+            closeModal('addUserModal');
+            loadUsers();
+            loadDashboard();
+            alert('Пользователь добавлен');
+        }
+        
+        function showAddEventModal() {
+            document.getElementById('addEventModal').style.display = 'flex';
+        }
+        
+        function addEvent() {
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const newEvent = {
+                id: events.length + 1,
+                name: document.getElementById('newEventName').value,
+                date: document.getElementById('newEventDate').value,
+                time: document.getElementById('newEventTime').value,
+                location: document.getElementById('newEventLocation').value,
+                description: document.getElementById('newEventDescription').value,
+                required_count: parseInt(document.getElementById('newEventRequiredCount').value),
+                required_skills: document.getElementById('newEventRequiredSkills').value,
+                status: 'planning'
+            };
+            
+            events.push(newEvent);
+            localStorage.setItem('events', JSON.stringify(events));
+            closeModal('addEventModal');
+            loadEvents();
+            loadDashboard();
+            alert('Мероприятие добавлено');
+        }
+        
+        function showAddAssignmentModal() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const volunteers = users.filter(u => u.role === 'Волонтёр');
+            const events = JSON.parse(localStorage.getItem('events') || '[]');
+            const activeEvents = events.filter(e => e.status === 'planning');
+            
+            const volunteerSelect = document.getElementById('assignmentVolunteer');
+            volunteerSelect.innerHTML = volunteers.map(v => `<option value="${v.id}">${v.full_name}</option>`).join('');
+            
+            const eventSelect = document.getElementById('assignmentEvent');
+            eventSelect.innerHTML = activeEvents.map(e => `<option value="${e.id}">${e.name} (${e.date})</option>`).join('');
+            
+            document.getElementById('addAssignmentModal').style.display = 'flex';
+        }
+        
+        function addAssignment() {
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const newAssignment = {
+                id: assignments.length + 1,
+                volunteer_id: parseInt(document.getElementById('assignmentVolunteer').value),
+                event_id: parseInt(document.getElementById('assignmentEvent').value),
+                status: 'confirmed',
+                date: new Date().toISOString().split('T')[0]
+            };
+            
+            assignments.push(newAssignment);
+            localStorage.setItem('assignments', JSON.stringify(assignments));
+            closeModal('addAssignmentModal');
+            loadAssignments();
+            loadDashboard();
+            alert('Волонтёр назначен на мероприятие');
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+        
+        function getStatusText(status) {
+            const statusMap = {
+                'planning': 'Планируется',
+                'pending': 'На рассмотрении',
+                'confirmed': 'Подтверждено',
+                'completed': 'Завершено',
+                'rejected': 'Отклонено'
+            };
+            return statusMap[status] || status;
+        }
+        
+        // Закрытие модального окна при клике вне его
+        window.onclick = function(event) {
+            if(event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        };
+        
+        if(checkAuth()) {
+            loadDashboard();
+        }
+    </script>
+</body>
+</html>
